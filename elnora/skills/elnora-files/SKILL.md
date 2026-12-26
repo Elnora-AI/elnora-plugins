@@ -1,320 +1,71 @@
 ---
 name: elnora-files
-description: >
-  This skill should be used when the user asks to "list files", "read a file",
-  "get file content", "view protocol output", "file versions", "version history",
-  "download protocol", "upload file", "upload batch", "bulk upload", "create file",
-  "archive file", "fork file", "promote file", "working copy", "commit working copy",
-  "update file", "restore version", "share a file", "unshare a file", "file shares",
-  "who can access a file", "move a file to a folder",
-  or any task involving Elnora Platform file management.
-  NOT for searching file contents across files — use elnora-search for that.
+description: "Use when listing, reading, uploading, downloading, editing, versioning, forking, copying, moving, sharing, searching, extracting, or executing workspace files across all 449 supported formats (\"list files\", \"upload file\", \"download file\", \"file content\", \"file versions\", \"edit file\", \"office text\", \"share file\", \"file formats\", \"run script\")."
 ---
 
 # Elnora Files
 
-Browse, read, create, upload, version, and manage files on the Elnora AI Platform.
+Manage workspace files across all 449 catalogued scientific, office, text, and binary formats (plus default-accept opaque binaries). Uploads enforce the hazard extension denylist and three-stage presigned confirmation.
 
-## Tool Access
+## Access & Token Efficiency
 
-Elnora is available via two methods. Use whichever is configured.
+- **CLI (preferred):** `elnora --compact <group> <command> ...` (add `--fields "id,name"` to project columns).
+- **MCP:** Use the exact `elnora_*` tool names below (or `mcp__elnora__<tool>` in Claude Code); `compact` defaults to `true`.
+- **Never fabricate tool or command names.** Use only the verified table below.
 
-**Option A — CLI via Bash (preferred)**
+## Commands & MCP Mapping
 
-Run commands via your Bash/Shell tool as `elnora <group> <action> ...`. Verify with `elnora --version`. CLI uses ~5× fewer tokens than MCP.
+| CLI Command | MCP Tool | Required Scopes | Key Inputs | Description |
+| --- | --- | --- | --- | --- |
+| `elnora files access` | `elnora_files_access` | `files:read` | **`<file-id>`** | Inspect effective ACL / permissions for a file |
+| `elnora files archive` | `elnora_files_archive` | `files:write` | **`<file-id>`** | Archive (delete) a file |
+| `elnora files archived` | `elnora_files_archived` | `files:read` | `--limit` | List archived files you can restore |
+| `elnora files commit` | `elnora_files_commit` | `files:write` | **`<file-id>`** | Commit a file's working copy |
+| `elnora files confirm-upload` | `elnora_files_confirmUpload` | `files:write` | **`<file-id>`**, **`<version-id>`** | Confirm a completed presigned file upload (passes required ?versionId=) |
+| `elnora files content` | `elnora_files_content` | `files:read` | **`<file-id>`** | Get the raw content of a file |
+| `elnora files copy` | `elnora_files_copy` | `files:write` | **`<file-id>`**, **`--destination-folder`** | Copy a file into a destination Knowledge Base folder |
+| `elnora files create` | `elnora_files_create` | `files:write` | **`--name`**, **`--type`**, `--folder` | Create a new file |
+| `elnora files create-version` | `elnora_files_createVersion` | `files:write` | **`<file-id>`**, `--content` | Create a new version of a file |
+| `elnora files download` | `elnora_files_download` | `files:read` | **`<file-id>`**, `--output-file`, `--encoding` | Binary-safe download of any file format (save with --output-file or return UTF-8/base64 + SHA-256) |
+| `elnora files edit` | `elnora_files_edit` | `files:write` | **`<file-id>`**, **`--base-version`**, **`--ops-json`**, `--encoding`, `--bom`, +1 | Apply structured text.replace or office.text edit operations to a file version |
+| `elnora files extraction` | `elnora_files_extraction` | `files:read` | **`<file-id>`** | Get text/OCR/Docling extraction status for an uploaded file |
+| `elnora files fork` | `elnora_files_fork` | `files:write` | **`<file-id>`** | Fork a file to another project |
+| `elnora files formats` | `elnora_files_formats` | _public/any_ | `--live` | List supported file format catalog (449 formats, compounds, hazard denylist, default-accept opaque binary policy) |
+| `elnora files get` | `elnora_files_get` | `files:read` | **`<file-id>`** | Get details of a specific file |
+| `elnora files list` | `elnora_files_list` | `files:read` | `--q`, `--folder-id`, `--page`, `--page-size` | List accessible workspace files with optional name, folder, and pagination filters |
+| `elnora files move` | `elnora_files_move` | `files:write` | **`<file-id>`**, **`<parent-folder-id>`** | Move a file to a different Knowledge Base folder |
+| `elnora files office-text` | `elnora_files_officeText` | `files:read` | **`<file-id>`**, `--version` | Extract structured editable text runs from an Office document (DOCX/PPTX/XLSX) |
+| `elnora files promote` | `elnora_files_promote` | `files:write` | **`<file-id>`**, **`--visibility`** | Promote a file to a new visibility level |
+| `elnora files restore` | `elnora_files_restore` | `files:write` | **`<file-id>`**, `--version-id` | Restore an archived file (or restore a specific historical version when --version-id is passed) |
+| `elnora files restore-version` | `elnora_files_restoreVersion` | `files:write` | **`<file-id>`**, **`<version-id>`** | Restore a file to a specific historical version |
+| `elnora files retry-extraction` | `elnora_files_retryExtraction` | `files:write` | **`<file-id>`** | Re-queue failed text/OCR extraction for a file |
+| `elnora files run` | `elnora_files_run` | `files:write`, `messages:write` | **`<file-id>`**, **`--task`**, **`--language`**, `--version` | Execute a script/code file inside a task's isolated sandbox |
+| `elnora files search` | `elnora_files_search` | `files:read` | `--q`, `--limit` | Fast filename search across accessible KB and task files |
+| `elnora files search-attachments` | `elnora_files_searchAttachments` | `files:read` | `--q`, `--limit` | Search legacy task attachments by filename |
+| `elnora files search-content` | `elnora_files_searchContent` | `files:read` | **`--query`**, `--page`, `--page-size` | Search file content across projects |
+| `elnora files share` | `elnora_files_share` | `files:write` | **`<file-id>`**, `--user-id`, `--org-wide`, `--role` | Share a file with a user or the whole organization (default role: editor) |
+| `elnora files shares` | `elnora_files_shares` | `files:read` | **`<file-id>`** | List the current shares on a file |
+| `elnora files unshare` | `elnora_files_unshare` | `files:write` | **`<file-id>`**, **`<ace-id>`** | Revoke a file share by its ACE id |
+| `elnora files update` | `elnora_files_update` | `files:write` | **`<file-id>`**, `--name`, `--folder` | Update a file's metadata |
+| `elnora files upload` | `elnora_files_upload` | `files:write` | **`--file-path`**, `--file-name`, `--content-type`, `--folder`, `--task` | Upload any supported file format (three-stage: initiate, verified presigned PUT, confirm with versionId) |
+| `elnora files upload-batch` | `elnora_files_uploadBatch` | `files:write` | **`--file-paths`**, `--folder`, `--task`, `--concurrency` | Upload up to 50 files in parallel with 449-format MIME detection, hazard checks, and versionId confirmation |
+| `elnora files upload-content` | `elnora_files_uploadContent` | `files:write` | **`--file-name`**, **`--content`**, `--encoding`, `--content-type`, `--folder`, +1 | Upload inline UTF-8 or base64 content end-to-end (initiate, presigned PUT, confirm with versionId) |
+| `elnora files version-content` | `elnora_files_versionContent` | `files:read` | **`<file-id>`**, **`<version-id>`** | Get the raw content of a specific file version |
+| `elnora files versions` | `elnora_files_versions` | `files:read` | **`<file-id>`**, `--page`, `--page-size` | List versions of a file |
+| `elnora files working-copy` | `elnora_files_workingCopy` | `files:write` | **`<file-id>`**, **`<task-id>`** | Create a task-scoped working copy of a file |
 
-**Option B — MCP tools (when CLI isn't installed)**
+## Notes
 
-Look for tools prefixed `mcp__elnora__` in your available tools. Call them with structured parameters (camelCase — e.g. `projectId`, not `project-id`). See the "MCP Tool Names" table below for the mapping.
+- **Binary-safe transfers:** Use `elnora files download <FILE_ID> --output-file ./out.pdf` on CLI, or `elnora_files_download` (UTF-8 for text, base64 + SHA-256 for binary up to 5 MB inline) over MCP.
+- **Single-step inline upload:** Use `files upload-content` / `elnora_files_uploadContent` for UTF-8 or base64 content without local filesystem access; use `files upload` on CLI for local files up to 100 MB.
+- **Sandbox execution:** `files run` / `elnora_files_run` executes Python, R, or Shell files in a task sandbox and requires both `files:write` and `messages:write`.
 
-**If neither is available, tell the user to install one:**
-
-- CLI: `curl -fsSL https://cli.elnora.ai/install.sh | bash` (macOS/Linux)
-  or `irm https://cli.elnora.ai/install.ps1 | iex` (Windows)
-- MCP: `claude mcp add elnora --transport http --scope user https://mcp.elnora.ai/mcp`
-  then `/mcp` to authenticate.
-
-**Never fabricate tool names.** Valid commands are in the Commands section; their MCP equivalents are in the MCP Tool Names table.
-
-## Invocation
-
-```bash
-CLI="elnora"
-```
-
-## Commands
-
-### List Files
-
-```bash
-$CLI --compact files list
-$CLI --compact --fields "id,name" files list
-```
-
-Lists every file in your workspace (flat, capped at 200; takes no pagination).
-
-`--project` is deprecated — projects were removed from the platform and the option is a no-op that returns a deprecation notice instead of files.
-
-### Get File Metadata
-
-```bash
-$CLI --compact files get <FILE_ID>
-```
-
-Returns metadata (name, type, size, timestamps) without actual content.
-
-### Get File Content
-
-```bash
-$CLI files content <FILE_ID>
-```
-
-Returns raw file content to stdout. Pipe to save:
-
-```bash
-$CLI files content <FILE_ID> > protocol.md
-```
-
-Note: `--compact` or `--fields` wraps output in JSON. Omit both for raw text.
-
-### Download File
+## Examples
 
 ```bash
-$CLI files download <FILE_ID>
-```
-
-Downloads file content via the `/download` endpoint (may differ from `content` in backend handling).
-
-### Get Version History
-
-```bash
-$CLI --compact files versions <FILE_ID>
-$CLI --compact files versions <FILE_ID> --page-size 10
-```
-
-### Get Version Content
-
-```bash
-$CLI files version-content <FILE_ID> <VERSION_ID>
-```
-
-Both `<FILE_ID>` and `<VERSION_ID>` are positional. Returns raw content.
-
-### Create Version
-
-```bash
-$CLI --compact files create-version <FILE_ID>
-$CLI --compact files create-version <FILE_ID> --content "Updated protocol text"
-```
-
-### Restore Version
-
-```bash
-$CLI --compact files restore <FILE_ID> <VERSION_ID>
-```
-
-Both positional. Destructive — confirm with user first.
-
-### Create File
-
-```bash
-$CLI --compact files create --project <PROJECT_ID> --name "protocol.md" --type Document
-$CLI --compact files create --project <PROJECT_ID> --name "data.csv" --type Dataset --folder <FOLDER_ID>
-```
-
-| Flag | Required | Notes |
-|------|----------|-------|
-| `--project` | Yes | Project UUID |
-| `--name` | Yes | File name |
-| `--type` | Yes | File type (e.g. Document, Protocol, Dataset) |
-| `--folder` | No | Folder UUID |
-
-### Upload File
-
-```bash
-$CLI --compact files upload --project <PROJECT_ID> --file-path /path/to/file.md
-$CLI --compact files upload --project <PROJECT_ID> --file-path /path/to/data.csv --file-name "renamed.csv" --content-type "text/csv"
-```
-
-Three-step process (handled automatically): presigned URL, upload, confirm.
-
-| Flag | Required | Notes |
-|------|----------|-------|
-| `--project` | Yes | Project UUID |
-| `--file-path` | Yes | Local file path |
-| `--file-name` | No | Override filename |
-| `--content-type` | No | MIME type (defaults to application/octet-stream) |
-
-### Upload Batch
-
-```bash
-$CLI --compact files upload-batch --project <PROJECT_ID> --file-paths "a.pdf,b.docx,c.txt"
-$CLI --compact files upload-batch --project <PROJECT_ID> --file-paths "file1.md,file2.md" --folder <FOLDER_ID>
-```
-
-Uploads up to 50 files. Returns per-file success/failure results.
-
-| Flag | Required | Notes |
-|------|----------|-------|
-| `--project` | Yes | Project UUID |
-| `--file-paths` | Yes | Comma-separated local file paths |
-| `--folder` | No | Folder UUID (applies to all files) |
-
-### Confirm Upload
-
-```bash
-$CLI --compact files confirm-upload <FILE_ID>
-```
-
-Only needed if `upload` was interrupted after the PUT step.
-
-### Update File
-
-```bash
-$CLI --compact files update <FILE_ID> --name "new-name.md"
-$CLI --compact files update <FILE_ID> --folder <FOLDER_ID>
-```
-
-Must provide at least one of `--name` or `--folder`.
-
-### Archive File
-
-```bash
-$CLI --compact files archive <FILE_ID>
-# -> {"archived":true,"fileId":"<UUID>"}
-```
-
-Destructive — confirm with user before running.
-
-### Promote File
-
-```bash
-$CLI --compact files promote <FILE_ID> --visibility <LEVEL>
-```
-
-`--visibility` is required.
-
-### Fork File
-
-```bash
-$CLI --compact files fork <FILE_ID> --target-project <PROJECT_ID>
-```
-
-`<FILE_ID>` is positional (`fileId`). `--target-project` is a flag (`targetProject` doesn't end in "Id").
-
-### Working Copy
-
-```bash
-$CLI --compact files working-copy <FILE_ID>
-$CLI --compact files working-copy <FILE_ID> --task <TASK_ID>
-```
-
-### Commit Working Copy
-
-```bash
-$CLI --compact files commit <FILE_ID>
-```
-
-### Search File Content
-
-```bash
-$CLI --compact files search-content --query "annealing temperature"
-$CLI --compact files search-content --query "BRCA1" --project <PROJECT_ID>
-$CLI --compact files search-content --query "gel electrophoresis" --page-size 10
-```
-
-Full-text search inside file contents. Also available as `search file-content`.
-
-| Flag | Required | Notes |
-|------|----------|-------|
-| `--query` | Yes | Search query string (no `-q` shorthand) |
-| `--project` | No | Project UUID to filter |
-| `--page` | No | Page number (default 1) |
-| `--page-size` | No | Results per page (default 25, max 100) |
-
-### Move File
-
-```bash
-$CLI --compact files move <FILE_ID> <PARENT_FOLDER_ID>
-```
-
-Move a file into a different Knowledge Base folder. Both `<FILE_ID>` and `<PARENT_FOLDER_ID>` are positional. You need write access on both the file's current folder and the destination.
-
-### Share File
-
-```bash
-$CLI --compact files share <FILE_ID> --user-id <USER_ID>
-$CLI --compact files share <FILE_ID> --user-id <USER_ID> --role viewer
-$CLI --compact files share <FILE_ID> --org-wide
-```
-
-Grant access to a file. Provide **exactly one** recipient: `--user-id` (a specific member) or `--org-wide` (everyone in the organization).
-
-| Flag/Arg | Required | Notes |
-|----------|----------|-------|
-| `<FILE_ID>` | Yes | Positional — file UUID |
-| `--user-id` | * | Member's numeric user id. Find it with `orgs directory`. |
-| `--org-wide` | * | Share with the whole organization |
-| `--role` | No | `viewer`, `editor` (default), or `admin` |
-
-\* Exactly one of `--user-id` / `--org-wide` is required.
-
-### List / Revoke File Shares
-
-```bash
-$CLI --compact files shares <FILE_ID>              # list current shares (each has an "id" = ACE id)
-$CLI --compact files unshare <FILE_ID> <ACE_ID>    # revoke one share
-```
-
-## MCP Tool Names
-
-| CLI command | MCP tool name |
-|-------------|---------------|
-| `files list` | `elnora_files_list` |
-| `files get` | `elnora_files_get` |
-| `files content` | `elnora_files_content` |
-| `files download` | `elnora_files_download` |
-| `files versions` | `elnora_files_versions` |
-| `files version-content` | `elnora_files_versionContent` |
-| `files create-version` | `elnora_files_createVersion` |
-| `files restore` | `elnora_files_restore` |
-| `files create` | `elnora_files_create` |
-| `files upload` | `elnora_files_upload` |
-| `files upload-batch` | `elnora_files_uploadBatch` |
-| `files confirm-upload` | `elnora_files_confirmUpload` |
-| `files update` | `elnora_files_update` |
-| `files archive` | `elnora_files_archive` |
-| `files promote` | `elnora_files_promote` |
-| `files fork` | `elnora_files_fork` |
-| `files working-copy` | `elnora_files_workingCopy` |
-| `files commit` | `elnora_files_commit` |
-| `files search-content` | `elnora_files_searchContent` |
-| `files move` | `elnora_files_move` |
-| `files share` | `elnora_files_share` |
-| `files unshare` | `elnora_files_unshare` |
-| `files shares` | `elnora_files_shares` |
-
-## Agent Recipes
-
-**Read a protocol from a project:**
-
-```bash
-$CLI --compact --fields "id,name" files list --project <PROJECT_ID>
-$CLI files content <FILE_ID>
-```
-
-**Upload a file and reference it in a task:**
-
-```bash
-$CLI --compact files upload --project <PROJECT_ID> --file-path /path/to/protocol.md
-# Use the returned file ID:
-$CLI --compact tasks send <TASK_ID> --message "Optimize this protocol" --file-refs "<FILE_ID>" --wait
-```
-
-**Edit-in-place (working copy):**
-
-```bash
-WC=$($CLI --compact files working-copy <FILE_ID> | jq -r '.id')
-# ... make edits externally ...
-$CLI --compact files commit "$WC"
+elnora --compact --fields "id,name,contentType" files list --q "protocol"
+elnora --compact files formats
+elnora --compact files upload ./results.xlsx --folder <FOLDER_ID>
+elnora --compact files download <FILE_ID> --output-file ./results.xlsx
+elnora --compact files run <FILE_ID> --task <TASK_ID> --language Python
 ```

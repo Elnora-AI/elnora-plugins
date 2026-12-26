@@ -1,165 +1,61 @@
 ---
 name: elnora-folders
-description: >
-  This skill should be used when the user asks to "browse the knowledge base",
-  "list KB folders", "show my folders", "open a folder", "create folder",
-  "list folders", "rename folder", "move folder", "delete folder", "share a folder",
-  "unshare a folder", "folder permissions", "who can access a folder", "organize files
-  into folders", or any task involving Elnora Platform folder management.
+description: "Use when browsing, creating, renaming, moving, copying, archiving, restoring, sharing, auditing ACL inheritance/drift, or uploading into Knowledge Base folders (\"list folders\", \"folder tree\", \"create folder\", \"share folder\", \"break inheritance\", \"sharing drift\", \"ensure KB folder\")."
 ---
 
 # Elnora Folders
 
-Browse and manage folders in Elnora. The **Knowledge Base** is the current folder
-model (a workspace-wide tree with per-folder sharing); the older *project folder*
-commands are legacy and take a `<PROJECT_ID>`.
+Browse and manage Knowledge Base folders, folder trees, ACL sharing, inheritance narrowing, sharing-drift checks, and folder-targeted presigned uploads.
 
-## Browse the Knowledge Base
+## Access & Token Efficiency
 
-Start at the roots and walk the tree — you need a folder ID from here before you can
-list its children or files.
+- **CLI (preferred):** `elnora --compact <group> <command> ...` (add `--fields "id,name"` to project columns).
+- **MCP:** Use the exact `elnora_*` tool names below (or `mcp__elnora__<tool>` in Claude Code); `compact` defaults to `true`.
+- **Never fabricate tool or command names.** Use only the verified table below.
 
-```bash
-$CLI --compact folders roots                 # top-level KB folders (Knowledge Base, memory, tasks, uploads, …)
-$CLI --compact folders children <FOLDER_ID>  # child folders of a folder
-$CLI --compact folders get <FOLDER_ID>       # folder details + breadcrumb path to root
-$CLI --compact folders files <FOLDER_ID>     # files placed directly in a folder (paged: --page / --page-size)
-```
+## Commands & MCP Mapping
 
-`folders roots` takes no arguments (the org comes from your token). The others take a
-positional `<FOLDER_ID>` (`folderId`).
+| CLI Command | MCP Tool | Required Scopes | Key Inputs | Description |
+| --- | --- | --- | --- | --- |
+| `elnora folders access` | `elnora_folders_access` | `files:read` | **`<folder-id>`** | Inspect effective ACL / permissions on a folder |
+| `elnora folders archive` | `elnora_folders_archive` | `files:write` | **`<folder-id>`** | Archive a Knowledge Base folder |
+| `elnora folders archived` | `elnora_folders_archived` | `files:read` | `--limit` | List archived Knowledge Base folders |
+| `elnora folders break-inheritance` | `elnora_folders_breakInheritance` | `files:write` | **`<folder-id>`** | Break ACL inheritance on a folder so only explicit grants apply |
+| `elnora folders children` | `elnora_folders_children` | `files:read` | **`<folder-id>`** | List the child folders of a Knowledge Base folder |
+| `elnora folders contained-overrides` | `elnora_folders_containedOverrides` | `files:read` | **`<folder-id>`**, `--narrow-to` | List files inside a folder with direct share overrides wider than the folder |
+| `elnora folders copy` | `elnora_folders_copy` | `files:write` | **`<folder-id>`**, **`--destination-folder`** | Copy a folder and its contents into a destination folder |
+| `elnora folders create` | `elnora_folders_create` | `files:write` | **`--name`**, `--parent-id` | Create a Knowledge Base folder inside a parent folder (--parent-id required for KB folders). |
+| `elnora folders delete` | `elnora_folders_delete` | `files:write` | **`<folder-id>`**, `--legacy` | Delete a folder (Knowledge Base folders are archived) |
+| `elnora folders ensure-drafts` | `elnora_folders_ensureDrafts` | `files:write` | — | Ensure the caller's personal drafts folder exists |
+| `elnora folders ensure-kb` | `elnora_folders_ensureKb` | `files:write` | `--display-name` | Ensure the caller's personal Knowledge Base landing folder exists |
+| `elnora folders ensure-task-uploads` | `elnora_folders_ensureTaskUploads` | `files:write` | **`<task-id>`** | Ensure the uploads folder for a specific task exists |
+| `elnora folders file-count` | `elnora_folders_fileCount` | `files:read` | **`<folder-id>`** | Count files inside a folder subtree |
+| `elnora folders files` | `elnora_folders_files` | `files:read` | **`<folder-id>`**, `--page`, `--page-size` | List files placed directly in a Knowledge Base folder |
+| `elnora folders get` | `elnora_folders_get` | `files:read` | **`<folder-id>`** | Get a Knowledge Base folder's details and breadcrumb path |
+| `elnora folders move` | `elnora_folders_move` | `files:write` | **`<folder-id>`**, **`<parent-id>`**, `--legacy` | Move a folder to a new parent (or to root) |
+| `elnora folders narrow-cascade` | `elnora_folders_narrowCascade` | `files:write` | **`<folder-id>`**, **`--file-ids`**, `--narrow-to` | Cascade folder sharing narrowing to listed contained files |
+| `elnora folders rename` | `elnora_folders_rename` | `files:write` | **`<folder-id>`**, **`--name`**, `--legacy` | Rename a folder |
+| `elnora folders restore` | `elnora_folders_restore` | `files:write` | **`<folder-id>`** | Restore an archived Knowledge Base folder |
+| `elnora folders roots` | `elnora_folders_roots` | `files:read` | — | List the top-level Knowledge Base folders you can access |
+| `elnora folders share` | `elnora_folders_share` | `files:write` | **`<folder-id>`**, `--user-id`, `--org-wide`, `--role` | Share a folder with a user or the whole organization (default role: editor) |
+| `elnora folders shares` | `elnora_folders_shares` | `files:read` | **`<folder-id>`** | List the current shares on a folder |
+| `elnora folders sharing-drift` | `elnora_folders_sharingDrift` | `files:read` | — | Check Knowledge Base sharing drift across your organization |
+| `elnora folders tree` | `elnora_folders_tree` | `files:read` | `--root-folder`, `--max-depth` | Walk the Knowledge Base folder hierarchy up to --max-depth |
+| `elnora folders unshare` | `elnora_folders_unshare` | `files:write` | **`<folder-id>`**, **`<ace-id>`** | Revoke a folder share by its ACE id |
+| `elnora folders upload` | `elnora_folders_upload` | `files:write` | **`<folder-id>`**, **`--file-name`**, **`--file-size-bytes`**, `--content-type`, `--task` | Initiate a presigned upload directly into a Knowledge Base folder |
+| `elnora folders upload-batch` | `elnora_folders_uploadBatch` | `files:write` | **`<folder-id>`**, **`--items-json`** | Batch-initiate presigned uploads directly into a Knowledge Base folder |
 
-## Tool Access
+## Notes
 
-Elnora is available via two methods. Use whichever is configured.
+- **Tree walk:** `folders tree` / `elnora_folders_tree` walks the folder hierarchy up to `--max-depth` (1-6, default 3) in one bounded call.
+- **ACL hygiene:** Inspect overrides with `folders contained-overrides`, cascade narrowing with `folders narrow-cascade`, and audit org-wide drift with `folders sharing-drift`.
 
-**Option A — CLI via Bash (preferred)**
-
-Run commands via your Bash/Shell tool as `elnora <group> <action> ...`. Verify with `elnora --version`. CLI uses ~5× fewer tokens than MCP.
-
-**Option B — MCP tools (when CLI isn't installed)**
-
-Look for tools prefixed `mcp__elnora__` in your available tools. Call them with structured parameters (camelCase — e.g. `projectId`, not `project-id`). See the "MCP Tool Names" table below for the mapping.
-
-**If neither is available, tell the user to install one:**
-
-- CLI: `curl -fsSL https://cli.elnora.ai/install.sh | bash` (macOS/Linux)
-  or `irm https://cli.elnora.ai/install.ps1 | iex` (Windows)
-- MCP: `claude mcp add elnora --transport http --scope user https://mcp.elnora.ai/mcp`
-  then `/mcp` to authenticate.
-
-**Never fabricate tool names.** Valid commands are in the Commands section; their MCP equivalents are in the MCP Tool Names table.
-
-## Invocation
-
-```bash
-CLI="elnora"
-```
-
-## Commands
-
-> **Knowledge Base by default.** `create` / `rename` / `move` / `delete` operate on the
-> Knowledge Base (the current folder model — same tree as `folders roots`/`children`). The
-> old project-scoped folders are legacy; reach them with `--project` (create) or `--legacy`
-> (rename/move/delete).
-
-### Create Folder
+## Examples
 
 ```bash
-$CLI --compact folders create --name "Experiments"
-$CLI --compact folders create --name "Sub Folder" --parent-id <PARENT_FOLDER_ID>
-$CLI --compact folders create --name "Legacy" --project <PROJECT_ID>   # legacy project folder
-```
-
-| Flag/Arg | Required | Notes |
-|----------|----------|-------|
-| `--name` | Yes | Folder name |
-| `--parent-id` | No | Parent folder UUID for nesting |
-| `--project` | No | Legacy: create a project-scoped folder in this project instead |
-
-### Rename Folder
-
-```bash
-$CLI --compact folders rename <FOLDER_ID> --name "New Name"
-$CLI --compact folders rename <FOLDER_ID> --name "New Name" --legacy   # a legacy project folder
-```
-
-### Move Folder
-
-```bash
-$CLI --compact folders move <FOLDER_ID> <NEW_PARENT_ID>
-$CLI --compact folders move <FOLDER_ID> root
-$CLI --compact folders move <FOLDER_ID> <NEW_PARENT_ID> --legacy
-```
-
-Both `<FOLDER_ID>` and `<NEW_PARENT_ID>` are positional (`folderId` and `parentId`). Use `root` to move to the top level.
-
-### Delete Folder
-
-```bash
-$CLI --compact folders delete <FOLDER_ID>            # KB: archives the folder
-# -> {"archived":true,"folderId":"<UUID>"}
-$CLI --compact folders delete <FOLDER_ID> --legacy   # legacy: hard-deletes a project folder
-```
-
-Destructive — confirm with user before running.
-
-### List Folders (legacy)
-
-```bash
-$CLI --compact folders list <PROJECT_ID>
-```
-
-Legacy project-scoped folder tree. `<PROJECT_ID>` is positional. For the Knowledge Base, browse with `folders roots` / `folders children` instead.
-
-### Share a Folder
-
-```bash
-$CLI --compact folders share <FOLDER_ID> --user-id <USER_ID>
-$CLI --compact folders share <FOLDER_ID> --org-wide --role viewer
-```
-
-Grant access to a folder (sub-folders and files inherit it). Provide **exactly one** recipient: `--user-id` (a specific member — find the id with `orgs directory`) or `--org-wide`. `--role` is `viewer`, `editor` (default), or `admin`.
-
-### List / Revoke Folder Shares
-
-```bash
-$CLI --compact folders shares <FOLDER_ID>            # list current shares (each has an "id" = ACE id)
-$CLI --compact folders unshare <FOLDER_ID> <ACE_ID>  # revoke one share
-```
-
-## MCP Tool Names
-
-| CLI command | MCP tool name |
-|-------------|---------------|
-| `folders roots` | `elnora_folders_roots` |
-| `folders children` | `elnora_folders_children` |
-| `folders get` | `elnora_folders_get` |
-| `folders files` | `elnora_folders_files` |
-| `folders list` | `elnora_folders_list` |
-| `folders create` | `elnora_folders_create` |
-| `folders rename` | `elnora_folders_rename` |
-| `folders move` | `elnora_folders_move` |
-| `folders delete` | `elnora_folders_delete` |
-| `folders share` | `elnora_folders_share` |
-| `folders unshare` | `elnora_folders_unshare` |
-| `folders shares` | `elnora_folders_shares` |
-
-## Agent Recipes
-
-**Set up a Knowledge Base folder structure:**
-
-```bash
-$CLI --compact folders create --name "Protocols"
-$CLI --compact folders create --name "Data"
-$CLI --compact folders create --name "Reports"
-# nest one under another with --parent-id <FOLDER_ID>
-```
-
-**Move a file into a folder:**
-
-```bash
-$CLI --compact folders roots                 # find the folder to move into
-$CLI --compact folders children <FOLDER_ID>
-$CLI --compact files move <FILE_ID> <FOLDER_ID>
+elnora --compact folders roots
+elnora --compact folders tree --max-depth 3
+elnora --compact folders create --name "Assay Data" --parent-id <PARENT_UUID>
+elnora --compact folders share <FOLDER_ID> --org-wide --role viewer
+elnora --compact folders sharing-drift
 ```

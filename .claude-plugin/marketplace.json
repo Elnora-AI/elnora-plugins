@@ -7,20 +7,24 @@
   },
   "metadata": {
     "version": "2.6.15",
-    "description": "AI-powered bioprotocol generation and lab workflow management plugins"
+    "description": "AI-powered bioprotocol generation and lab workflow management plugins (18 Agent Skills + MCP server)"
   },
   "plugins": [
     {
       "name": "elnora",
       "source": "./elnora",
-      "description": "Connect to the Elnora AI Platform for bioprotocol generation, task management, and file workflows",
+      "description": "Connect to the Elnora AI Platform with 18 auto-generated Agent Skills covering tasks, protocols, files (449 formats), folders, search, organizations, KB review, routines, skills, credits & usage, knowledge sources, connections, models, design profiles, secrets metadata, account/whoami, bulk operations, and cloud agent capabilities",
       "category": "life-sciences",
       "tags": [
         "bioprotocol",
         "lab",
         "pharma",
         "life-sciences",
-        "protocol-generation"
+        "protocol-generation",
+        "mcp",
+        "routines",
+        "knowledge-base",
+        "agent-skills"
       ]
     }
   ]

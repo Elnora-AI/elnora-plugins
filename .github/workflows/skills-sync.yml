@@ -1,0 +1,163 @@
+name: Sync Agent Skills
+
+# Regenerates elnora/skills/*/SKILL.md deterministically from the canonical
+# Elnora Capability Registry in Elnora-AI/elnora-cli and opens a PR if anything
+# changed. Mirrors elnora-docs's docs-sync.yml workflow.
+#
+# Triggers:
+#   - weekly schedule (safety net)
+#   - manual dispatch
+#   - repository_dispatch (type: skills-sync) fired by elnora-cli on release
+#
+# Optional repo secret SKILLS_SYNC_TOKEN: a PAT (or GitHub App token) with
+# permission to open pull requests on this repo (so CI runs automatically on
+# the generated PR). Falls back to github.token. Never passed to the public
+# Elnora-AI/elnora-cli checkout.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch: {}
+  repository_dispatch:
+    types: [skills-sync]
+
+concurrency:
+  group: skills-sync
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout elnora-plugins
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Checkout elnora-cli
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Elnora-AI/elnora-cli
+          path: .sources/elnora-cli
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Generate Agent Skills from elnora-cli registry
+        working-directory: .sources/elnora-cli
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm run skills:generate -- --out "$GITHUB_WORKSPACE/elnora/skills"
+
+      - name: Validate manifests, frontmatter, and line counts
+        run: |
+          python3 -c "import json; json.load(open('.claude-plugin/marketplace.json'))"
+          python3 -c "import json; json.load(open('elnora/.claude-plugin/plugin.json'))"
+
+          errors=0
+          for skill_dir in elnora/skills/*/; do
+            skill_name=$(basename "$skill_dir")
+            skill_file="$skill_dir/SKILL.md"
+            if [ ! -f "$skill_file" ]; then
+              echo "ERROR: Missing $skill_file"
+              errors=$((errors + 1))
+              continue
+            fi
+            if ! head -1 "$skill_file" | grep -q '^---$'; then
+              echo "ERROR: $skill_file missing frontmatter"
+              errors=$((errors + 1))
+            fi
+            name=$(sed -n 's/^name: *//p' "$skill_file" | head -1)
+            if [ "$name" != "$skill_name" ]; then
+              echo "ERROR: $skill_file name '$name' does not match directory '$skill_name'"
+              errors=$((errors + 1))
+            fi
+            lines=$(wc -l < "$skill_file")
+            if [ "$lines" -ge 500 ]; then
+              echo "ERROR: $skill_file has $lines lines (must be < 500)"
+              errors=$((errors + 1))
+            fi
+          done
+
+          if [ -d "elnora/skills/elnora-projects" ]; then
+            echo "ERROR: Retired elnora-projects skill directory is present"
+            errors=$((errors + 1))
+          fi
+
+          if [ "$errors" -gt 0 ]; then
+            echo "$errors validation error(s) found"
+            exit 1
+          fi
+          echo "All skills validated cleanly"
+
+      - name: Validate secrets and internal-marker hygiene
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          rules = [
+              ("internal-ticket", re.compile(r"\bELN-\d+\b")),
+              ("internal-admin", re.compile(r"\bSystemAdmin\b")),
+              ("dev-backdoor", re.compile(r"\bDevTestLogin\b")),
+              ("internal-api-path", re.compile(r"/api/internal/")),
+              ("infra-vendor-e2b", re.compile(r"\bE2B\b", re.IGNORECASE)),
+              ("infra-vendor-tooluniverse", re.compile(r"\bToolUniverse\b", re.IGNORECASE)),
+              ("internal-eval-harbor", re.compile(r"\bharbor\b", re.IGNORECASE)),
+              ("internal-eval-redteam", re.compile(r"\bred[- ]team\b", re.IGNORECASE)),
+              ("secret-elnora-key", re.compile(r"\belnora_live_[A-Za-z0-9]{12,}\b")),
+              ("secret-aws-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
+              ("secret-anthropic-key", re.compile(r"\bsk-ant-[A-Za-z0-9_-]{10,}")),
+              ("secret-stripe-key", re.compile(r"\bsk_live_[A-Za-z0-9]{12,}\b")),
+              ("secret-slack-key", re.compile(r"\bxoxb-[A-Za-z0-9-]{10,}\b")),
+          ]
+
+          scan_roots = [pathlib.Path("elnora"), pathlib.Path(".claude-plugin")]
+          hits = []
+          for root in scan_roots:
+              if not root.exists():
+                  print(f"ERROR: Expected path '{root}' is missing", file=sys.stderr)
+                  sys.exit(1)
+              for path in sorted(root.rglob("*")):
+                  if not path.is_file():
+                      continue
+                  text = path.read_text(encoding="utf-8", errors="strict")
+                  for lineno, line in enumerate(text.splitlines(), 1):
+                      for rule_id, pattern in rules:
+                          m = pattern.search(line)
+                          if m:
+                              hits.append((str(path), lineno, rule_id, m.group(0)[:40]))
+
+          if hits:
+              for path, lineno, rule_id, sample in hits:
+                  print(f"ERROR: {path}:{lineno} [{rule_id}] matched '{sample}'", file=sys.stderr)
+              print(f"{len(hits)} hygiene violation(s) found — blocking PR creation", file=sys.stderr)
+              sys.exit(1)
+
+          print("Hygiene validation passed (0 secrets or internal markers detected)")
+          PY
+
+      - name: Open PR if skills changed
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ secrets.SKILLS_SYNC_TOKEN || github.token }}
+          add-paths: |
+            elnora/skills/**
+          branch: skills-sync/generated
+          delete-branch: true
+          title: 'chore: sync generated Agent Skills from elnora-cli'
+          commit-message: 'chore: sync generated Agent Skills from elnora-cli'
+          body: |
+            Automated regeneration of `elnora/skills/*/SKILL.md` from the canonical
+            Elnora Capability Registry in `Elnora-AI/elnora-cli`. Manifest, frontmatter,
+            and line-count checks passed. Review and merge to publish.
+
+            Generated by `.github/workflows/skills-sync.yml`.

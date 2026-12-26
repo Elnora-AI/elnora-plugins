@@ -1,7 +1,7 @@
 {
   "name": "elnora",
   "version": "2.6.15",
-  "description": "AI-powered bioprotocol generation and lab workflow management. Connect to the Elnora AI Platform to generate, optimize, and manage bioprotocols for wet-lab experiments.",
+  "description": "AI-powered bioprotocol generation and lab workflow management. Connect to the Elnora AI Platform with 18 auto-generated Agent Skills and 131 scoped MCP tools covering tasks, files (449 formats), folders, search, organizations, KB review, routines, skills, credits & usage, knowledge sources, connections, models, design profiles, secrets metadata, account, bulk operations, and cloud agent workflows.",
   "author": {
     "name": "Elnora AI",
     "url": "https://elnora.ai",
@@ -16,7 +16,30 @@
     "pharma",
     "life-sciences",
     "protocol-generation",
-    "mcp"
+    "mcp",
+    "routines",
+    "knowledge-base",
+    "agent-skills"
+  ],
+  "skills": [
+    "./skills/elnora-platform",
+    "./skills/elnora-tasks",
+    "./skills/elnora-files",
+    "./skills/elnora-folders",
+    "./skills/elnora-search",
+    "./skills/elnora-orgs",
+    "./skills/elnora-review",
+    "./skills/elnora-routines",
+    "./skills/elnora-skills",
+    "./skills/elnora-credits-usage",
+    "./skills/elnora-sources",
+    "./skills/elnora-connections",
+    "./skills/elnora-models",
+    "./skills/elnora-design",
+    "./skills/elnora-secrets",
+    "./skills/elnora-account",
+    "./skills/elnora-bulk",
+    "./skills/elnora-agent"
   ],
   "mcpServers": {
     "elnora": {

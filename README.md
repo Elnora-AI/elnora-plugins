@@ -1,6 +1,6 @@
 # Elnora Plugins — AI-Powered Bioprotocol Generation
 
-The [Elnora AI Platform](https://elnora.ai) for generating, optimizing, and managing bioprotocols for wet-lab experiments. This marketplace provides a Claude Code plugin with 10 skills + an MCP server declaration.
+The [Elnora AI Platform](https://elnora.ai) for generating, optimizing, and managing bioprotocols and lab workflows. This marketplace provides a Claude Code plugin with **18 Agent Skills** + an MCP server declaration covering **221 public CLI commands** and **131 scoped MCP tools** across **28 canonical scopes**.
 
 ## Installation (Claude Code)
 
@@ -47,7 +47,7 @@ Prefer browser-based OAuth, or running without a CLI? Install the plugin alone. 
 # Choose: Enable → elnora
 ```
 
-Plugin provides: 10 skills + MCP declaration. Say "Use Elnora to list projects" — Claude invokes MCP, triggers OAuth on first use, then cached. No CLI needed.
+Plugin provides: 18 skills + MCP declaration. Say "Use Elnora to list my tasks" — Claude invokes MCP, triggers OAuth on first use, then cached. No CLI needed.
 
 ### Path 3: Advanced — API key MCP (CI / skip OAuth)
 
@@ -139,32 +139,43 @@ Running Codex, Cursor, Aider, Continue, Amp, Jules, or Roo? Two files are writte
 
 | Plugin | Description |
 |--------|-------------|
-| `elnora` | Connect to the Elnora AI Platform for bioprotocol generation, task management, and file workflows |
+| `elnora` | Connect to the Elnora AI Platform for bioprotocol generation, task management, file workflows, routines, skills, usage analytics, and knowledge sources |
 
 ## Available Skills
 
+All 18 skills are auto-generated from the canonical Capability Registry in [`@elnora-ai/cli`](https://github.com/Elnora-AI/elnora-cli):
+
 | Skill | Description |
 |-------|-------------|
-| `elnora-platform` | Route requests across the Elnora platform — account, health checks, feature flags, and agreements |
-| `elnora-orgs` | Manage organizations, members, invitations, billing, and the shared org library |
-| `elnora-projects` | Create and manage projects, project members, and roles |
-| `elnora-tasks` | Create, update, search, and manage tasks and task messages |
-| `elnora-files` | Create, upload, download, version, and manage files and working copies |
-| `elnora-folders` | Browse, create, rename, move, delete, and share Knowledge Base folders |
-| `elnora-review` | Approve or reject Knowledge Base auto-tidy proposals |
-| `elnora-search` | Search across files, tasks, and all resources in the platform |
-| `elnora-admin` | Manage API keys, audit logs, and administrative operations |
-| `elnora-agent` | Run scientific tools and literature lookups (PubMed, ArXiv, web search) via the cloud agent |
+| `elnora-platform` | Router — directs requests across the 18 Elnora skills, global CLI flags, diagnostics, and error contracts |
+| `elnora-tasks` | Create and message tasks, generate protocols, stream/poll responses, inspect work records and served-model provenance, and run headless workflows |
+| `elnora-files` | Upload, download, edit, version, share, search, extract, and execute workspace files across all 449 supported formats |
+| `elnora-folders` | Browse, create, rename, move, copy, archive, restore, share, and audit Knowledge Base folders and ACL inheritance |
+| `elnora-search` | Search across tasks, filenames, full-text file content, and all accessible resources |
+| `elnora-orgs` | Inspect and manage organizations, members, directory, SSO status, compliance data exports, shared library, and audit logs |
+| `elnora-review` | List, approve, or reject Knowledge Base auto-tidy review queue proposals |
+| `elnora-routines` | Manage scheduled (`time`) and slash-command (`command`) unattended routines |
+| `elnora-skills` | Manage versioned personal (`user`) and organization (`org`) skills and workflows |
+| `elnora-credits-usage` | Inspect prepaid credit balances, usage ledgers, activity CSV exports, saved views, and spend limits |
+| `elnora-sources` | Connect, inspect, sync, pause, and recover external Knowledge Sources (SharePoint, OneDrive, Google Drive) |
+| `elnora-connections` | Browse the provider catalog, check Slack integration status, and manage personal MCP/REST connections |
+| `elnora-models` | Inspect the model catalogue, active policy, ZDR preview, own-key coverage gaps, and submit task budget requests |
+| `elnora-design` | Read, update, or reset the organization `DESIGN.md` brand profile and manage the deliverable logo |
+| `elnora-secrets` | Read-only inventory of saved organization and personal secret metadata (never returns secret values) |
+| `elnora-account` | Check active identity (`whoami`), account profile, legal agreements, read-only API key inventory, and product feedback |
+| `elnora-bulk` | Run bounded-concurrency batch operations across up to 50 files, tasks, or Knowledge Base review items |
+| `elnora-agent` | Overview of what the cloud Elnora Agent can do inside a task (PubMed, ArXiv, scientific tools, sandboxed code execution, memory) |
 
 ## Versioning & releasing
 
-This plugin is a distribution of the [`@elnora-ai/cli`](https://github.com/Elnora-AI/elnora-cli) skills, so **its version tracks the CLI**. On each CLI release, the CLI's `sync-skills` job copies the current skills here and stamps the CLI version into `plugin.json` and `marketplace.json`. There is no independent plugin version — the `version` you see is the CLI version. (The `CHANGELOG.md` in this repo is frozen history from before this change; the changelog that matters is the [CLI's](https://github.com/Elnora-AI/elnora-cli/blob/main/CHANGELOG.md).)
+This plugin is a distribution of the [`@elnora-ai/cli`](https://github.com/Elnora-AI/elnora-cli) skills, so **its version tracks the CLI**. On each CLI release (and on a weekly schedule via `.github/workflows/skills-sync.yml`), skills are regenerated from `@elnora-ai/cli` via `pnpm run skills:generate` and validated before opening a PR. There is no independent plugin version — the `version` you see is the CLI version. (The `CHANGELOG.md` in this repo is frozen history from before this change; the changelog that matters is the [CLI's](https://github.com/Elnora-AI/elnora-cli/blob/main/CHANGELOG.md).)
 
 **Releasing a change to this repo:** the marketplace is served from the **default branch** — Claude Code clones the repo and `git pull`s `main` on `claude plugin marketplace update`. So a plugin-only change (README, CI, docs) "releases" simply by **merging to `main`**; there's no tag or publish step. Only bump `plugin.json` `version` by hand if you make a change that affects the *installed* runtime (e.g. the MCP server URL) and it must reach already-installed users before the next CLI release; otherwise let the next CLI sync carry the version forward.
 
 ## Links
 
 - **Website**: [elnora.ai](https://elnora.ai)
+- **Developer Docs**: [docs.elnora.ai](https://docs.elnora.ai)
 - **Agent Skills Standard**: [agentskills.io](https://agentskills.io)
 - **MCP Endpoint**: [mcp.elnora.ai/mcp](https://mcp.elnora.ai/mcp)
 - **For agents**: [AGENTS.md](AGENTS.md) · [INSTALL_FOR_AGENTS.md](INSTALL_FOR_AGENTS.md)

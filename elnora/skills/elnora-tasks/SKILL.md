@@ -1,244 +1,60 @@
 ---
 name: elnora-tasks
-description: >
-  This skill should be used when the user asks to "create a task", "send a message",
-  "generate a protocol", "list tasks", "get task", "view task details",
-  "read task messages", "update task status", "archive a task", "unarchive a task",
-  "restore a task", "list archived tasks", "task attachments", "read an attachment",
-  "talk to Elnora", "ask Elnora to generate", "protocol conversation",
-  or any task involving Elnora Platform task management and protocol generation.
+description: "Use when creating or messaging Elnora agent tasks, generating protocols, streaming/polling agent responses, inspecting served-model provenance or work records, managing task attachments, or cancelling live runs and subagents (\"create a task\", \"send a message\", \"generate a protocol\", \"task messages\", \"cancel task\", \"work record\", \"model calls\", \"elnora run\")."
 ---
 
 # Elnora Tasks
 
-Tasks are conversations with the Elnora AI Agent. Send messages to generate protocols, iterate on outputs, and reference uploaded files.
+Tasks are conversations with the Elnora AI Agent. Use `--stream` (SSE, recommended) or `--wait` (polling) on CLI, or poll `elnora_tasks_get` (`isRunning`) + `elnora_tasks_messages` over MCP.
 
-## Tool Access
+## Access & Token Efficiency
 
-Elnora is available via two methods. Use whichever is configured.
+- **CLI (preferred):** `elnora --compact <group> <command> ...` (add `--fields "id,name"` to project columns).
+- **MCP:** Use the exact `elnora_*` tool names below (or `mcp__elnora__<tool>` in Claude Code); `compact` defaults to `true`.
+- **Never fabricate tool or command names.** Use only the verified table below.
 
-**Option A — CLI via Bash (preferred)**
+## Commands & MCP Mapping
 
-Run commands via your Bash/Shell tool as `elnora <group> <action> ...`. Verify with `elnora --version`. CLI uses ~5× fewer tokens than MCP.
+| CLI Command | MCP Tool | Required Scopes | Key Inputs | Description |
+| --- | --- | --- | --- | --- |
+| `elnora run` | _CLI-only (local fs)_ | `tasks:write`, `messages:write`, `tasks:read`, `messages:read` | **`<prompt>`**, `--attach`, `--workdir`, `--download-outputs`, `--trace-out` | Headless end-to-end runner for CI, automation, and benchmarks |
+| `elnora protocols generate` | `elnora_protocols_generate` | `tasks:write`, `messages:write` | **`--description`**, `--title` | Generate a bioprotocol — creates a task and sends the description in one call. Returns the task and the queued user message, NOT the AI response; the agent processes asynchronously. To get the generated protocol, poll elnora_tasks_messages with the returned task id every 5-10s until the last message has role 'assistant' with metadata.status 'completed'. Timeout after 5 min. |
+| `elnora tasks agents` | `elnora_tasks_agents` | `tasks:read`, `messages:read` | **`<task-id>`** | List active or recent subagents running inside a task |
+| `elnora tasks archive` | `elnora_tasks_archive` | `tasks:write` | **`<task-id>`** | Archive (delete) a task |
+| `elnora tasks attachment-content` | `elnora_tasks_attachmentContent` | `tasks:read`, `files:read` | **`<task-id>`**, **`<attachment-id>`** | Get the content of a task attachment |
+| `elnora tasks attachments` | `elnora_tasks_attachments` | `tasks:read`, `files:read` | **`<task-id>`** | List the files attached to a task |
+| `elnora tasks cancel` | `elnora_tasks_cancel` | `tasks:write` | **`<task-id>`** | Cancel the active agent run for a task |
+| `elnora tasks cancel-jobs` | `elnora_tasks_cancelJobs` | `tasks:write` | **`<task-id>`**, `--job` | Cancel running background compute/GPU job(s) for a task |
+| `elnora tasks create` | `elnora_tasks_create` | `tasks:write` | `--title`, `--message`, `--client-time-zone`, `--wait`, `--stream`, +1 | Create a new task. If --message is provided, it is queued asynchronously; use --stream or --wait to await completion. |
+| `elnora tasks delete-attachment` | `elnora_tasks_deleteAttachment` | `tasks:write`, `files:write` | **`<task-id>`**, **`<attachment-id>`** | Remove an attachment from a task |
+| `elnora tasks get` | `elnora_tasks_get` | `tasks:read` | **`<task-id>`**, `--include-messages` | Get details of a specific task (including isRunning status) |
+| `elnora tasks jobs` | `elnora_tasks_jobs` | `tasks:read` | **`<task-id>`** | List background compute/GPU jobs running for a task |
+| `elnora tasks list` | `elnora_tasks_list` | `tasks:read` | `--status`, `--ids`, `--page`, `--page-size` | List tasks in your active organization, optionally filtered by lifecycle status or task IDs |
+| `elnora tasks messages` | `elnora_tasks_messages` | `messages:read` | **`<task-id>`**, `--cursor`, `--limit` | List messages for a task |
+| `elnora tasks model-calls` | `elnora_tasks_modelCalls` | `tasks:read` | **`<task-id>`**, `--limit`, `--cursor`, `--ids`, `--used` | Inspect served-model call ledger for a task (benchmark provenance) |
+| `elnora tasks rendered-confirm` | `elnora_tasks_renderedConfirm` | `tasks:write`, `files:write` | **`<task-id>`**, **`<file-id>`**, **`<version-id>`**, `--extract` | Confirm upload of a rendered deliverable file for a task |
+| `elnora tasks rendered-upload` | `elnora_tasks_renderedUpload` | `tasks:write`, `files:write` | **`<task-id>`**, **`--file-name`**, `--content-type`, `--size-bytes`, `--source-file`, +2 | Initiate upload of a rendered deliverable file linked to a task |
+| `elnora tasks run-limits` | `elnora_tasks_runLimits` | `tasks:read` | **`<task-id>`** | Inspect live run limits, budget remaining, and active big-job plans for a task |
+| `elnora tasks send` | `elnora_tasks_send` | `messages:write` | **`<task-id>`**, **`--message`**, `--file-refs`, `--wait`, `--stream`, +1 | Send a message to an active task. Agent processes asynchronously; pass --stream or --wait to await completion. |
+| `elnora tasks stop-agents` | `elnora_tasks_stopAgents` | `tasks:write` | **`<task-id>`**, `--agent` | Stop running subagent(s) inside a task |
+| `elnora tasks unarchive` | `elnora_tasks_unarchive` | `tasks:write` | **`<task-id>`** | Unarchive a task so it reappears in the default task list |
+| `elnora tasks update` | `elnora_tasks_update` | `tasks:write` | **`<task-id>`**, `--title`, `--status` | Update an existing task |
+| `elnora tasks usage` | `elnora_tasks_usage` | `tasks:read` | **`<task-id>`** | Get aggregated token, model, and credit usage for a task |
+| `elnora tasks withdraw-queued` | `elnora_tasks_withdrawQueued` | `tasks:write`, `messages:write` | **`<task-id>`**, **`<queued-id>`** | Withdraw a queued follow-up message before the agent processes it |
+| `elnora tasks work-record` | `elnora_tasks_workRecord` | `tasks:read` | **`<task-id>`** | Get structured execution work record (tool calls, steps, artifacts, subagents) for a task |
 
-**Option B — MCP tools (when CLI isn't installed)**
+## Notes
 
-Look for tools prefixed `mcp__elnora__` in your available tools. Call them with structured parameters (camelCase — e.g. `projectId`, `taskId`, not `project-id`). See the "MCP Tool Names" table below for the mapping.
+- **Always show the full assistant response** back to the user without truncating or summarizing generated protocols or analyses.
+- **Headless CI/benchmark runner:** `elnora run "<prompt>" --attach ./input.csv --download-outputs ./out --trace-out ./trace.json` runs upload -> create/send -> stream/poll -> download -> provenance trace in one command.
+- **Conditional scopes:** `tasks create --message` also requires `messages:write`; `tasks get --include-messages` also requires `messages:read`; `tasks stop-agents` without `--agent` also requires `tasks:read` + `messages:read`.
 
-**If neither is available, tell the user to install one:**
-
-- CLI: `curl -fsSL https://cli.elnora.ai/install.sh | bash` (macOS/Linux)
-  or `irm https://cli.elnora.ai/install.ps1 | iex` (Windows)
-- MCP: `claude mcp add elnora --transport http --scope user https://mcp.elnora.ai/mcp`
-  then `/mcp` to authenticate.
-
-**Never fabricate tool names.** Valid commands are in the Commands section; their MCP equivalents are in the MCP Tool Names table.
-
-## Invocation
-
-```bash
-CLI="elnora"
-```
-
-## Response Retrieval
-
-The Elnora backend processes agent responses asynchronously. When you send a message, the POST returns immediately with the user message echo — the AI response arrives separately. Use `--stream` or `--wait` to collect it.
-
-| Mode | Flag | Behavior | Timeout | Use when |
-|------|------|----------|---------|----------|
-| **Streaming** | `--stream` | Real-time SSE token-by-token output | 300s | **Default choice.** Best UX, longest timeout, pipeable |
-| Polling | `--wait` | Auto-polls every 2s until assistant message appears | 120s | You need the JSON message object, not real-time output |
-| Fire-and-forget | _(no flag)_ | Returns immediately, no response | — | You'll check `tasks messages` manually later |
-
-**Recommended:** Always use `--stream` unless you have a specific reason not to. Content tokens go to stdout, status events (`think`, `tool_start`, `tool_end`, `progress`) go to stderr — so output is pipeable: `elnora tasks send ... --stream > response.txt`.
-
-**MCP mode** (`elnora_tasks_send`): Always collects the full response automatically via streaming, with polling as fallback. The caller receives `{ sent, taskId, response }` with the complete assistant content.
-
-SSE event types:
-
-| Event | Payload | Direction | Description |
-|-------|---------|-----------|-------------|
-| `think` | `content`, `turn` | stderr | Agent reasoning/planning status |
-| `tool_start` | `tool` | stderr | Tool execution begins |
-| `tool_end` | `tool`, `duration_ms`, `success` | stderr | Tool execution completed |
-| `progress` | `content` | stderr | Intermediate status message |
-| `token` | `content`, `agent` | stdout | Streamed response content |
-| `completed` | `content` (optional) | — | Stream finished, client must close |
-| `error` | `content` | stderr | Pipeline error, client must close |
-| `timeout` | — | stderr | 300s inactivity, client must close |
-
-**IMPORTANT — Always show the full response:** When Elnora returns a response (protocol, literature review, analysis, etc.), print the **entire** assistant content back to the user. No truncation, no summarization, no "here are the key points." The user asked Elnora to generate something — show them everything Elnora said, including comments, suggestions, warnings, and explanations. Strip JSON wrapper/metadata but preserve all human-readable content.
-
-## Getting a Project ID
-
-Every task belongs to a project. Use the decision tree in the `elnora-projects` skill's "Choosing a Project" section to pick one, then reuse the ID for the rest of the session. **Don't re-list projects for every task command.**
-
-Quick reminder of the decision tree:
-
-1. **One project** → use it automatically.
-2. **2–5 projects** → ask user to pick by name or number.
-3. **6+ projects** → ask user to name/describe; match by name.
-4. **Zero** → tell user to create one first.
+## Examples
 
 ```bash
-$CLI --compact --fields "id,name" projects list
-```
-
-## Commands
-
-### List Tasks
-
-```bash
-$CLI --compact tasks list
-$CLI --compact tasks list --status archived     # only archived tasks
-$CLI --compact tasks list --status all
-$CLI --compact tasks list --page 2 --page-size 50
-```
-
-`--project` is deprecated — projects were removed from the platform and the option is a no-op that returns a deprecation notice instead of tasks.
-
-`--status` is `active` (default — hides archived), `archived`, or `all`. Pagination: `--page` (default 1), `--page-size` (default 25, max 100).
-
-Response:
-
-```json
-{"items":[{"id":"<UUID>","projectId":"<UUID>","title":"...","status":"active","messageCount":4,"lastMessageAt":"...","createdAt":"..."}],"page":1,"pageSize":25,"totalCount":N,"totalPages":N,"hasNextPage":false,"hasPreviousPage":false}
-```
-
-### Get Task
-
-```bash
-$CLI --compact tasks get <TASK_ID>
-```
-
-Returns full task detail. Use this to inspect a task before interacting.
-
-### Create Task
-
-```bash
-$CLI --compact tasks create --project <PROJECT_ID> --title "PCR protocol for BRCA1" --message "Generate a simple PCR protocol for BRCA1 exon 11"
-```
-
-| Flag | Required | Notes |
-|------|----------|-------|
-| `--project` | Yes | Project UUID |
-| `--title` | No | Task title (auto-generated if omitted) |
-| `--message` | No | Initial message to start the conversation |
-| `--stream` | No | Stream agent response in real-time via SSE (300s timeout). Requires `--message` |
-| `--wait` | No | Poll for agent response (120s timeout). Requires `--message` |
-
-Returns the created task with its `id`. If `--message` is provided without `--stream` or `--wait`, the response is fire-and-forget — use `tasks messages` to check later.
-
-### Send Message
-
-```bash
-# Stream response in real-time (recommended)
-$CLI --compact tasks send <TASK_ID> --message "Use Taq polymerase" --stream
-
-# Wait for response (returns message object)
-$CLI --compact tasks send <TASK_ID> --message "Use Taq polymerase" --wait
-
-# Fire-and-forget (returns immediately, check messages later)
-$CLI --compact tasks send <TASK_ID> --message "Use Taq polymerase and set annealing to 58C"
-
-# Reference uploaded files
-$CLI --compact tasks send <TASK_ID> --message "Optimize based on this template" --file-refs "<FILE_ID_1>,<FILE_ID_2>" --stream
-```
-
-| Flag | Required | Notes |
-|------|----------|-------|
-| `--message` | Yes | Message content |
-| `--file-refs` | No | Comma-separated file UUIDs to attach as context |
-| `--stream` | No | Stream agent response in real-time via SSE (300s timeout) |
-| `--wait` | No | Poll for agent response (120s timeout) |
-
-**Streaming details:** Status events (`think`, `tool_start`, `tool_end`, `progress`) go to stderr, content tokens go to stdout. This makes streaming pipeable: `elnora tasks send ... --stream > response.txt`.
-
-### Get Messages
-
-```bash
-$CLI --compact tasks messages <TASK_ID>
-$CLI --compact tasks messages <TASK_ID> --limit 10
-$CLI --compact tasks messages <TASK_ID> --cursor <CURSOR>
-```
-
-Response — messages ordered by `sequence`, with `role` (user/assistant):
-
-```json
-{"items":[{"id":"<UUID>","role":"user","content":"...","sequence":1,"createdAt":"..."},{"id":"<UUID>","role":"assistant","content":"...","metadata":"{\"status\":\"completed\"}","sequence":2,"createdAt":"..."}],"nextCursor":null,"hasMore":false}
-```
-
-Cursor-based pagination: if `hasMore` is true, pass `nextCursor` as `--cursor`. Default limit is 50 (max 100).
-
-### Update Task
-
-```bash
-$CLI --compact tasks update <TASK_ID> --title "Updated title"
-$CLI --compact tasks update <TASK_ID> --status completed
-```
-
-Must provide at least one of `--title` or `--status`.
-
-### Archive / Unarchive Task
-
-```bash
-$CLI --compact tasks archive <TASK_ID>
-# -> {"archived":true,"taskId":"<UUID>"}
-$CLI --compact tasks unarchive <TASK_ID>
-# -> {"unarchived":true,"taskId":"<UUID>"}
-```
-
-Archive is destructive-ish (hides the task) — confirm with user. Archived tasks are found with `tasks list --status archived` and restored with `tasks unarchive`.
-
-### Task Attachments
-
-```bash
-$CLI --compact tasks attachments <TASK_ID>                        # list attached files
-$CLI --compact tasks attachment-content <TASK_ID> <ATTACHMENT_ID>  # read one attachment
-```
-
-## MCP Tool Names
-
-All commands are auto-registered as MCP tools with the `elnora_` prefix:
-
-| CLI command | MCP tool name |
-|-------------|---------------|
-| `tasks list` | `elnora_tasks_list` |
-| `tasks get` | `elnora_tasks_get` |
-| `tasks create` | `elnora_tasks_create` |
-| `tasks send` | `elnora_tasks_send` |
-| `tasks messages` | `elnora_tasks_messages` |
-| `tasks update` | `elnora_tasks_update` |
-| `tasks archive` | `elnora_tasks_archive` |
-| `tasks unarchive` | `elnora_tasks_unarchive` |
-| `tasks attachments` | `elnora_tasks_attachments` |
-| `tasks attachment-content` | `elnora_tasks_attachmentContent` |
-
-MCP tools accept the same parameters as CLI flags (camelCase). `elnora_tasks_send` always waits for the full agent response.
-
-## Agent Recipes
-
-**Typical workflow (list projects → create task → stream response):**
-
-```bash
-# Step 1: Get the project ID (do this once, reuse for all commands)
-$CLI --compact --fields "id,name" projects list
-# Pick the project that matches the user's context. Example with one project:
-# PROJECT="bfdc6fbd-40ed-4042-9ea7-c79a5ec90085"
-
-# Step 2: Create task and stream
-$CLI --compact tasks create --project "$PROJECT" --title "PCR BRCA1" --message "Generate PCR protocol for BRCA1 exon 11" --stream
-```
-
-**Continue a conversation (reuse task ID):**
-
-```bash
-$CLI --compact tasks send "$TASK" --message "Add gel electrophoresis step" --stream
-$CLI --compact tasks send "$TASK" --message "Reduce annealing temperature to 55C" --stream
-```
-
-**Read conversation history:**
-
-```bash
-$CLI --compact tasks messages <TASK_ID> | jq '.items[-1] | select(.role == "assistant") | .content'
+elnora --compact tasks list --status active --fields "id,title,status"
+elnora --compact tasks create --title "PCR BRCA1" --message "Design a PCR protocol for BRCA1 exon 11" --stream
+elnora --compact tasks send <TASK_ID> --message "Use Q5 polymerase at 62C" --file-refs "<FILE_ID>" --stream
+elnora --compact tasks work-record <TASK_ID>
+elnora run "Analyze assay.csv and summarize QC" --attach ./assay.csv --download-outputs ./out --trace-out ./trace.json
 ```

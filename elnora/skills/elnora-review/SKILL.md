@@ -1,89 +1,30 @@
 ---
 name: elnora-review
-description: >
-  This skill should be used when the user asks to "review the knowledge base",
-  "list review items", "KB review queue", "approve a review item", "reject a
-  review item", "auto-tidy proposals", "pending KB changes", or any task
-  involving the Elnora Platform Knowledge Base review queue.
+description: "Use when listing, approving, or rejecting Knowledge Base auto-tidy review queue proposals (\"review queue\", \"KB review\", \"approve review item\", \"reject review item\", \"auto-tidy proposals\")."
 ---
 
-# Elnora Knowledge Base Review
+# Elnora Knowledge Base Review Queue
 
-Approve or reject the auto-tidy proposals in the Knowledge Base review queue.
-When KB auto-tidy is enabled for an organization (see `orgs set-autotidy` in the
-`elnora-orgs` skill), the agent proposes folder/file renames, moves, archives,
-and tags; those land here for a human to approve before they are applied.
+Inspect and resolve Knowledge Base auto-tidy proposals in the review queue. For batch approvals or rejections, see `elnora-bulk`.
 
-## Tool Access
+## Access & Token Efficiency
 
-Elnora is available via two methods. Use whichever is configured.
+- **CLI (preferred):** `elnora --compact <group> <command> ...` (add `--fields "id,name"` to project columns).
+- **MCP:** Use the exact `elnora_*` tool names below (or `mcp__elnora__<tool>` in Claude Code); `compact` defaults to `true`.
+- **Never fabricate tool or command names.** Use only the verified table below.
 
-**Option A — CLI via Bash (preferred)**
+## Commands & MCP Mapping
 
-Run commands via your Bash/Shell tool as `elnora <group> <action> ...`. Verify with `elnora --version`. CLI uses ~5× fewer tokens than MCP.
+| CLI Command | MCP Tool | Required Scopes | Key Inputs | Description |
+| --- | --- | --- | --- | --- |
+| `elnora review approve` | `elnora_review_approve` | `files:write` | **`<item-id>`** | Approve a Knowledge Base review item, applying its proposed change |
+| `elnora review list` | `elnora_review_list` | `files:read` | `--status` | List the Knowledge Base review queue (auto-tidy proposals awaiting approval) |
+| `elnora review reject` | `elnora_review_reject` | `files:write` | **`<item-id>`** | Reject a Knowledge Base review item without applying its change |
 
-**Option B — MCP tools (when CLI isn't installed)**
-
-Look for tools prefixed `mcp__elnora__` in your available tools. Call them with structured parameters. See the "MCP Tool Names" table below for the mapping.
-
-**If neither is available, tell the user to install one:**
-
-- CLI: `curl -fsSL https://cli.elnora.ai/install.sh | bash` (macOS/Linux)
-  or `irm https://cli.elnora.ai/install.ps1 | iex` (Windows)
-- MCP: `claude mcp add elnora --transport http --scope user https://mcp.elnora.ai/mcp`
-  then `/mcp` to authenticate.
-
-**Never fabricate tool names.** Valid commands are in the Commands section; their MCP equivalents are in the MCP Tool Names table.
-
-## Invocation
+## Examples
 
 ```bash
-CLI="elnora"
-```
-
-## Commands
-
-### List the Review Queue
-
-```bash
-$CLI --compact review list                 # pending items (default)
-$CLI --compact review list --status all    # every state
-$CLI --compact review list --status applied
-$CLI --compact review list --status rejected
-```
-
-Each item has an `id` (the review item ID) and a proposed change (rename / move / archive / tag) on a target folder or file. `--status` is `pending` (default), `applied`, `rejected`, or `all`.
-
-### Approve an Item
-
-```bash
-$CLI --compact review approve <ITEM_ID>
-```
-
-Applies the proposed change **as you** — you must have write access to the target, or the approve is rejected.
-
-### Reject an Item
-
-```bash
-$CLI --compact review reject <ITEM_ID>
-```
-
-Records the item as rejected; no change is applied.
-
-## MCP Tool Names
-
-| CLI command | MCP tool name |
-|-------------|---------------|
-| `review list` | `elnora_review_list` |
-| `review approve` | `elnora_review_approve` |
-| `review reject` | `elnora_review_reject` |
-
-## Agent Recipes
-
-**Approve every pending rename, review everything else:**
-
-```bash
-$CLI --compact review list --status pending
-# inspect each item, then for the ones to accept:
-$CLI --compact review approve <ITEM_ID>
+elnora --compact review list --status pending
+elnora --compact review approve <ITEM_ID>
+elnora --compact review reject <ITEM_ID>
 ```
