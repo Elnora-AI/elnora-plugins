@@ -1,6 +1,6 @@
 # Elnora Plugins — AI-Powered Bioprotocol Generation
 
-The [Elnora AI Platform](https://elnora.ai) for generating, optimizing, and managing bioprotocols for wet-lab experiments. This marketplace provides a Claude Code plugin with 10 skills + an MCP server declaration.
+The [Elnora AI Platform](https://elnora.ai) for generating, optimizing, and managing bioprotocols for wet-lab experiments. This marketplace provides a Claude Code plugin with 9 skills + an MCP server declaration.
 
 ## Installation (Claude Code)
 
@@ -47,7 +47,7 @@ Prefer browser-based OAuth, or running without a CLI? Install the plugin alone. 
 # Choose: Enable → elnora
 ```
 
-Plugin provides: 10 skills + MCP declaration. Say "Use Elnora to list projects" — Claude invokes MCP, triggers OAuth on first use, then cached. No CLI needed.
+Plugin provides: 9 skills + MCP declaration. Say "Use Elnora to list my tasks" — Claude invokes MCP, triggers OAuth on first use, then cached. No CLI needed.
 
 ### Path 3: Advanced — API key MCP (CI / skip OAuth)
 
@@ -145,9 +145,8 @@ Running Codex, Cursor, Aider, Continue, Amp, Jules, or Roo? Two files are writte
 
 | Skill | Description |
 |-------|-------------|
-| `elnora-platform` | Route requests across the Elnora platform — account, health checks, feature flags, and agreements |
+| `elnora-platform` | Route requests across the Elnora platform — account, health checks, and agreements |
 | `elnora-orgs` | Manage organizations, members, invitations, billing, and the shared org library |
-| `elnora-projects` | Create and manage projects, project members, and roles |
 | `elnora-tasks` | Create, update, search, and manage tasks and task messages |
 | `elnora-files` | Create, upload, download, version, and manage files and working copies |
 | `elnora-folders` | Browse, create, rename, move, delete, and share Knowledge Base folders |

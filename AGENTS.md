@@ -6,7 +6,7 @@ Universal guide for any coding agent working with `elnora-plugins`. Read nativel
 
 `elnora-plugins` is the Elnora AI plugins marketplace: one Claude Code plugin (`elnora`) bundling **9 Agent Skills** plus an **MCP server declaration** for the Elnora AI Platform at `https://mcp.elnora.ai/mcp`. It ships client-side configuration only — no CLI in this repo, no server code, no credentials. Agents drive the platform by invoking the Elnora MCP tools; the skills tell you which tool serves which intent.
 
-Every skill routes to MCP tools named `elnora_*` (e.g. `elnora_health_check`, `elnora_projects_list`, `elnora_tasks_create`). Under a namespaced MCP client the same tools surface as `elnora__elnora_*` (or `mcp__elnora__elnora_*` in Claude Code).
+Every skill routes to MCP tools named `elnora_*` (e.g. `elnora_health_check`, `elnora_tasks_list`, `elnora_tasks_create`). Under a namespaced MCP client the same tools surface as `elnora__elnora_*` (or `mcp__elnora__elnora_*` in Claude Code).
 
 ## Setup
 
@@ -31,16 +31,15 @@ Authentication happens on the first MCP call — OAuth 2.1 (browser popup, recom
 | User intent | Skill | Representative MCP tools |
 |---|---|---|
 | Generate / iterate a protocol; manage tasks + messages | `elnora-tasks` | `elnora_tasks_create`, `elnora_tasks_send`, `elnora_protocols_generate` |
-| Projects — list, create, members | `elnora-projects` | `elnora_projects_list` |
-| Files — list, read, upload, version, fork/promote, working copies | `elnora-files` | `elnora_files_list`, `elnora_files_content`, `elnora_files_upload`, `elnora_files_version` |
-| Folders / knowledge-base tree | `elnora-folders` | `elnora_folders_list`, `elnora_folders_create`, `elnora_folders_move` |
+| Files — list, read, upload, version, fork/promote, working copies | `elnora-files` | `elnora_files_list`, `elnora_files_content`, `elnora_files_upload`, `elnora_files_versions` |
+| Folders / knowledge-base tree | `elnora-folders` | `elnora_folders_roots`, `elnora_folders_create`, `elnora_folders_move` |
 | Search tasks / files / everything by keyword | `elnora-search` | `elnora_files_search` |
-| Organizations, members, invitations, billing, shared library | `elnora-orgs` | `elnora_orgs_get`, `elnora_orgs_invite`, `elnora_library_files` |
-| Auth, API keys, health, account, audit log, feature flags, agreements | `elnora-admin` | `elnora_health_check`, `elnora_account_get`, `elnora_audit_list`, `elnora_flags_list` |
-| Scientific tools + literature (PubMed / ArXiv / web) via the cloud agent | `elnora-agent` | `elnora_ask_agent` |
+| Organizations, members, invitations, billing, shared library | `elnora-orgs` | `elnora_orgs_get`, `elnora_orgs_members`, `elnora_library_files` |
+| Auth, API keys, health, account, audit log, agreements | `elnora-admin` | `elnora_health_check`, `elnora_account_get`, `elnora_audit_list` |
+| Scientific tools + literature (PubMed / ArXiv / web) via the cloud agent | `elnora-agent` | `elnora_tasks_create`, `elnora_tasks_send` |
 | General "how do I use Elnora" / routing | `elnora-platform` | routes to the domain skill above |
 
-A read-only `elnora_health_check` proves the MCP connection; `elnora_account_get` or `elnora_projects_list` proves auth works.
+A read-only `elnora_health_check` proves the MCP connection; `elnora_account_get` or `elnora_tasks_list` proves auth works.
 
 ## Pitfalls
 
