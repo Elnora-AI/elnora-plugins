@@ -20,46 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check marketplace.json is valid JSON
-        run: python3 -c "import json; json.load(open('.claude-plugin/marketplace.json'))"
-
-      - name: Check plugin.json is valid JSON
-        run: python3 -c "import json; json.load(open('elnora/.claude-plugin/plugin.json'))"
-
-      - name: Validate SKILL.md files exist and have frontmatter
+      - name: Check that each marketplace entry leads to a valid plugin
+        shell: bash # with pipefail, so that invalid JSON fails too
         run: |
-          errors=0
-          for skill_dir in elnora/skills/*/; do
-            skill_name=$(basename "$skill_dir")
-            skill_file="$skill_dir/SKILL.md"
-            if [ ! -f "$skill_file" ]; then
-              echo "ERROR: Missing $skill_file"
-              errors=$((errors + 1))
-              continue
-            fi
-            # Check frontmatter exists
-            if ! head -1 "$skill_file" | grep -q '^---$'; then
-              echo "ERROR: $skill_file missing frontmatter"
-              errors=$((errors + 1))
-            fi
-            # Check name matches directory
-            name=$(sed -n 's/^name: *//p' "$skill_file" | head -1)
-            if [ "$name" != "$skill_name" ]; then
-              echo "ERROR: $skill_file name '$name' does not match directory '$skill_name'"
-              errors=$((errors + 1))
-            fi
-          done
-          if [ $errors -gt 0 ]; then
-            echo "$errors validation error(s) found"
-            exit 1
-          fi
-          echo "All skills validated successfully"
-
-      - name: Check skill line counts (warn if over 500)
-        run: |
-          for skill_file in elnora/skills/*/SKILL.md; do
-            lines=$(wc -l < "$skill_file")
-            if [ "$lines" -gt 500 ]; then
-              echo "WARNING: $skill_file has $lines lines (recommended: < 500)"
-            fi
+          jq -c '.plugins[]' .claude-plugin/marketplace.json | while read -r plugin; do
+            name=$(jq -r '.name' <<< "$plugin")
+            dir="$RUNNER_TEMP/$name"
+            git clone --quiet --depth 1 "$(jq -r '.source.url' <<< "$plugin")" "$dir"
+            jq -e --arg name "$name" '.name == $name and (.version | length > 0)' \
+              "$dir/$(jq -r '.source.path' <<< "$plugin")/.claude-plugin/plugin.json"
           done

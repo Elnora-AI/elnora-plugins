@@ -148,10 +148,11 @@ MCP block for the JSON-config harnesses:
 { "mcpServers": { "elnora": { "type": "http", "url": "https://mcp.elnora.ai/mcp" } } }
 ```
 
-Copy the skills:
+Get the skills from the CLI repository and copy them:
 
 ```sh
-cp -r elnora/skills/* <skills-dir>/
+git clone --depth 1 https://github.com/Elnora-AI/elnora-cli.git
+cp -r elnora-cli/plugin/skills/* <skills-dir>/
 ```
 
 Gate: all 9 skill directories (`elnora-platform`, `elnora-orgs`,

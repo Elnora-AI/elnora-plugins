@@ -6,13 +6,16 @@
     "url": "https://elnora.ai"
   },
   "metadata": {
-    "version": "3.0.0",
     "description": "AI-powered bioprotocol generation and lab workflow management plugins"
   },
   "plugins": [
     {
       "name": "elnora",
-      "source": "./elnora",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/Elnora-AI/elnora-cli.git",
+        "path": "plugin"
+      },
       "description": "Connect to the Elnora AI Platform for bioprotocol generation, task management, and file workflows",
       "category": "life-sciences",
       "tags": [
