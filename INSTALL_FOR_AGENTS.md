@@ -155,7 +155,7 @@ cp -r elnora/skills/* <skills-dir>/
 ```
 
 Gate: all 9 skill directories (`elnora-platform`, `elnora-orgs`,
-`elnora-projects`, `elnora-tasks`, `elnora-files`, `elnora-folders`,
+`elnora-review`, `elnora-tasks`, `elnora-files`, `elnora-folders`,
 `elnora-search`, `elnora-admin`, `elnora-agent`) landed in the target dir, each
 containing a `SKILL.md`.
 
@@ -170,17 +170,17 @@ Two tool calls, in order. The first needs no auth; the second proves auth works.
    server isn't registered — go back to Step 1. This call does not prove auth.
 
 2. **Authenticated read.** Call `elnora_account_get` (whoami) or
-   `elnora_projects_list`.
+   `elnora_tasks_list`.
 
    Gates:
    - **OAuth (Option A):** the first call opens the approval popup. After the
-     user approves, the call returns account/project data. If it keeps failing
+     user approves, the call returns account/task data. If it keeps failing
      with `401`, the OAuth flow didn't complete — have the user re-approve.
    - **API key (Option B):** the call returns data immediately. A `401` means
      the key is wrong or not reaching the header — re-check Step 2. Do NOT retry
      with a key you guessed or reconstructed; ask the user to paste it again or
      regenerate it.
-   - An empty projects list is a valid result (a new account may have none) —
+   - An empty task list is a valid result (a new account may have none) —
      distinguish "empty, exit ok" from "error."
 
 If you have the Chrome DevTools MCP server and OAuth stalls, you may offer to
@@ -199,7 +199,7 @@ Tell the user, in this order:
    them it's never stored in this repo and to rotate it if it ever leaks.
 3. **How to use it** — one entry point that matches the harness:
    - **Claude Code with the plugin:** `/elnora:protocol <description>`, or just
-     ask in natural language ("use Elnora to list my projects").
+     ask in natural language ("use Elnora to list my tasks").
    - **Any other harness:** ask in natural language; the skills route the intent
      to the right `elnora_*` MCP tool. Dispatch table in [`AGENTS.md`](AGENTS.md).
 4. **Where auth lives** — their MCP client's config / secret store, never this
@@ -212,8 +212,8 @@ Verify ALL of these before declaring done. If any fails, finish it first.
 1. The harness lists an `elnora` MCP server pointed at
    `https://mcp.elnora.ai/mcp`.
 2. `elnora_health_check` returns a healthy status.
-3. `elnora_account_get` (or `elnora_projects_list`) returns data — no `401`
-   (empty project list is OK; an auth error is not).
+3. `elnora_account_get` (or `elnora_tasks_list`) returns data — no `401`
+   (empty task list is OK; an auth error is not).
 4. **Non-Claude harnesses:** all 9 skill directories are present in the target
    skills dir, each with a `SKILL.md`.
 5. If the user chose the API key: it is set in the client's auth config, and it
