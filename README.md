@@ -80,19 +80,27 @@ Use this config snippet wherever your platform expects MCP server definitions:
 }
 ```
 
+### Skills
+
+The skills are in the CLI repository. Get them once, then copy them as shown for your tool:
+
+```bash
+git clone --depth 1 https://github.com/Elnora-AI/elnora-cli.git
+```
+
 ### Cursor
 
 Add the MCP config above to `.cursor/mcp.json`, then copy skills:
 
 ```bash
-cp -r elnora/skills/* .cursor/skills/
+cp -r elnora-cli/plugin/skills/* .cursor/skills/
 ```
 
 ### OpenAI Codex
 
 ```bash
 codex mcp add elnora -- https://mcp.elnora.ai/mcp
-cp -r elnora/skills/* .codex/skills/
+cp -r elnora-cli/plugin/skills/* .codex/skills/
 ```
 
 ### VS Code Copilot
@@ -100,7 +108,7 @@ cp -r elnora/skills/* .codex/skills/
 Add the MCP config above to `.vscode/mcp.json`. Skills are loaded from `.vscode/skills/`:
 
 ```bash
-cp -r elnora/skills/* .vscode/skills/
+cp -r elnora-cli/plugin/skills/* .vscode/skills/
 ```
 
 ### Gemini CLI
@@ -108,7 +116,7 @@ cp -r elnora/skills/* .vscode/skills/
 Add the MCP config to your Gemini settings, then copy skills:
 
 ```bash
-cp -r elnora/skills/* .gemini/skills/
+cp -r elnora-cli/plugin/skills/* .gemini/skills/
 ```
 
 ### Generic MCP Client
@@ -155,11 +163,13 @@ Running Codex, Cursor, Aider, Continue, Amp, Jules, or Roo? Two files are writte
 | `elnora-admin` | Manage API keys, audit logs, and administrative operations |
 | `elnora-agent` | Run scientific tools and literature lookups (PubMed, ArXiv, web search) via the cloud agent |
 
-## Versioning & releasing
+## Where the plugin lives
 
-This plugin is a distribution of the [`@elnora-ai/cli`](https://github.com/Elnora-AI/elnora-cli) skills, so **its version tracks the CLI**. On each CLI release, the CLI's `sync-skills` job copies the current skills here and stamps the CLI version into `plugin.json` and `marketplace.json`. There is no independent plugin version — the `version` you see is the CLI version. (The `CHANGELOG.md` in this repo is frozen history from before this change; the changelog that matters is the [CLI's](https://github.com/Elnora-AI/elnora-cli/blob/main/CHANGELOG.md).)
+This repository is only the marketplace: the address that you add in Claude Code. The plugin itself is in the [`plugin/`](https://github.com/Elnora-AI/elnora-cli/tree/main/plugin) folder of the CLI repository, next to the commands that its skills describe, and Claude Code fetches it from there.
 
-**Releasing a change to this repo:** the marketplace is served from the **default branch** — Claude Code clones the repo and `git pull`s `main` on `claude plugin marketplace update`. So a plugin-only change (README, CI, docs) "releases" simply by **merging to `main`**; there's no tag or publish step. Only bump `plugin.json` `version` by hand if you make a change that affects the *installed* runtime (e.g. the MCP server URL) and it must reach already-installed users before the next CLI release; otherwise let the next CLI sync carry the version forward.
+- **Version:** the plugin has the version of the CLI. A new CLI release is also a new plugin version. See the [CLI changelog](https://github.com/Elnora-AI/elnora-cli/blob/main/CHANGELOG.md); the `CHANGELOG.md` here is old history.
+- **Update:** run `claude plugin update elnora@elnora-plugins`, then restart Claude Code. To get updates by themselves, turn on auto-update for `elnora-plugins` in `/plugin` → **Marketplaces**.
+- **Requires** Claude Code 2.1.69 or later (2.1.288 or later if your git is older than 2.39).
 
 ## Links
 

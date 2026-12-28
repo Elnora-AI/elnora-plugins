@@ -1,29 +1,12 @@
 # CLAUDE.md — Elnora Plugins Marketplace
 
-This is the Elnora AI plugins marketplace for the [Agent Skills](https://agentskills.io) standard.
+This repository is the Elnora AI plugin marketplace for Claude Code. It holds one thing: `.claude-plugin/marketplace.json`, which says where each plugin is.
 
-## Structure
+## Where the plugin is
 
-```
-.claude-plugin/marketplace.json   # Marketplace registry — lists all plugins
-elnora/                           # The "elnora" plugin
-  .claude-plugin/plugin.json      # Plugin metadata + MCP server config
-  skills/                         # Agent Skills (one directory per skill)
-    <skill-name>/SKILL.md
-  commands/                       # Slash commands (if any)
-  hooks/                          # Lifecycle hooks (if any)
-```
+The `elnora` plugin is in the [`plugin/`](https://github.com/Elnora-AI/elnora-cli/tree/main/plugin) folder of `Elnora-AI/elnora-cli`: its skills, its command, and its `plugin.json` with the version and the MCP server. Change it there. Its version is set by the CLI's release, and people get an update only when that version changes.
 
-## MCP Server
-
-All skills reference MCP tools from `https://mcp.elnora.ai/mcp`. Never reference CLI commands in skills — tools must be platform-agnostic MCP calls.
-
-## Skill Spec (agentskills.io)
-
-- Name: lowercase letters, digits, and hyphens only. Max 64 characters.
-- Description (SKILL.md frontmatter `description`): max 1024 characters.
-- Body: under 500 lines.
-- Directory name must match the `name` field in SKILL.md frontmatter.
+Keep the marketplace name (`elnora-plugins`) and the plugin name (`elnora`). Existing installs are tied to `elnora@elnora-plugins`.
 
 ## Testing Locally
 
@@ -32,8 +15,8 @@ All skills reference MCP tools from `https://mcp.elnora.ai/mcp`. Never reference
 /plugin install elnora@elnora-plugins
 ```
 
+This tests only the marketplace entry. To test a change to the plugin, run `claude --plugin-dir ./plugin` in the CLI repository.
+
 ## Adding a New Plugin
 
-1. Create a directory with `.claude-plugin/plugin.json` and a `skills/` folder.
-2. Register the plugin in `.claude-plugin/marketplace.json`.
-3. Validate all skills against the spec constraints above.
+Add an entry to `.claude-plugin/marketplace.json` that points to the repository and folder of the plugin.

@@ -4,7 +4,7 @@ Universal guide for any coding agent working with `elnora-plugins`. Read nativel
 
 ## What this is
 
-`elnora-plugins` is the Elnora AI plugins marketplace: one Claude Code plugin (`elnora`) bundling **9 Agent Skills** plus an **MCP server declaration** for the Elnora AI Platform at `https://mcp.elnora.ai/mcp`. It ships client-side configuration only — no CLI in this repo, no server code, no credentials. Agents drive the platform by invoking the Elnora MCP tools; the skills tell you which tool serves which intent.
+`elnora-plugins` is the Elnora AI plugins marketplace: one Claude Code plugin (`elnora`) bundling **9 Agent Skills** plus an **MCP server declaration** for the Elnora AI Platform at `https://mcp.elnora.ai/mcp`. This repository holds only the marketplace entry; the plugin itself is in the [`plugin/`](https://github.com/Elnora-AI/elnora-cli/tree/main/plugin) folder of the CLI repository. It ships client-side configuration only — no server code, no credentials. Agents drive the platform by invoking the Elnora MCP tools; the skills tell you which tool serves which intent.
 
 Every skill routes to MCP tools named `elnora_*` (e.g. `elnora_health_check`, `elnora_tasks_list`, `elnora_tasks_create`). Under a namespaced MCP client the same tools surface as `elnora__elnora_*` (or `mcp__elnora__elnora_*` in Claude Code).
 
@@ -21,7 +21,8 @@ MCP config — use wherever your platform expects MCP server definitions:
 Skills:
 
 ```sh
-cp -r elnora/skills/* <your-tool-skills-dir>/   # e.g. .cursor/skills, .codex/skills, .vscode/skills, .gemini/skills
+git clone --depth 1 https://github.com/Elnora-AI/elnora-cli.git
+cp -r elnora-cli/plugin/skills/* <your-tool-skills-dir>/   # e.g. .cursor/skills, .codex/skills, .vscode/skills, .gemini/skills
 ```
 
 Authentication happens on the first MCP call — OAuth 2.1 (browser popup, recommended) or an API key generated at `platform.elnora.ai`. For a guided, gated walkthrough (verify → auth → smoke test), point your agent at [`INSTALL_FOR_AGENTS.md`](INSTALL_FOR_AGENTS.md).
@@ -43,8 +44,6 @@ A read-only `elnora_health_check` proves the MCP connection; `elnora_account_get
 
 ## Pitfalls
 
-- **MCP-only.** This repo references no CLI commands inside skills — every skill maps to an `elnora_*` MCP tool. Keep it that way when editing skills.
-- **Skill dir must match `name`.** A skill's directory name must equal the `name:` in its `SKILL.md` frontmatter — CI (`Validate Skills`) fails otherwise.
 - **Two "elnora" servers.** If you register the API-key MCP manually (`claude mcp add elnora …`) AND enable the plugin, you get two servers both named `elnora`. Use one, not both.
 - **OAuth is per-client.** Tokens are stored and refreshed by your MCP client, never by files in this repo. There is nothing to persist here.
 
@@ -64,20 +63,20 @@ The plugin provides a native slash command, the 9 skills, and the MCP declaratio
 /plugin install elnora@elnora-plugins
 ```
 
-Surface: `/elnora:protocol <description>` generates a bioprotocol; the 9 skills auto-load and route by intent. Definitions live in [`elnora/commands/`](elnora/commands/) and [`elnora/skills/`](elnora/skills/).
+Surface: `/elnora:protocol <description>` generates a bioprotocol; the 9 skills auto-load and route by intent. Definitions live in [`plugin/commands/`](https://github.com/Elnora-AI/elnora-cli/tree/main/plugin/commands) and [`plugin/skills/`](https://github.com/Elnora-AI/elnora-cli/tree/main/plugin/skills) of the CLI repository.
 
-This repo already ships a `CLAUDE.md`, but it is the **marketplace-maintainer** guide (structure, skill spec, how to add a plugin) — a different audience from this file. Do **not** `ln -s AGENTS.md CLAUDE.md` here; the two are intentionally distinct.
+This repo already ships a `CLAUDE.md`, but it is the **marketplace-maintainer** guide (structure, how to add a plugin) — a different audience from this file. Do **not** `ln -s AGENTS.md CLAUDE.md` here; the two are intentionally distinct.
 
 ## Per-harness install
 
-- **Codex CLI** — `AGENTS.md` is auto-loaded at repo root. `codex mcp add elnora -- https://mcp.elnora.ai/mcp`, then `cp -r elnora/skills/* .codex/skills/`.
-- **Cursor** — reads `AGENTS.md` natively. MCP in `.cursor/mcp.json`; `cp -r elnora/skills/* .cursor/skills/`.
-- **VS Code Copilot** — MCP in `.vscode/mcp.json`; `cp -r elnora/skills/* .vscode/skills/`.
-- **Gemini CLI** — MCP in your Gemini settings; `cp -r elnora/skills/* .gemini/skills/`.
+- **Codex CLI** — `AGENTS.md` is auto-loaded at repo root. `codex mcp add elnora -- https://mcp.elnora.ai/mcp`, then `cp -r elnora-cli/plugin/skills/* .codex/skills/`.
+- **Cursor** — reads `AGENTS.md` natively. MCP in `.cursor/mcp.json`; `cp -r elnora-cli/plugin/skills/* .cursor/skills/`.
+- **VS Code Copilot** — MCP in `.vscode/mcp.json`; `cp -r elnora-cli/plugin/skills/* .vscode/skills/`.
+- **Gemini CLI** — MCP in your Gemini settings; `cp -r elnora-cli/plugin/skills/* .gemini/skills/`.
 - **Continue / Amp / Jules / Roo** — read `AGENTS.md` at repo root automatically; add the MCP config per that tool's convention.
 
 ## Contributing to this repo
 
-Skill spec (agentskills.io): `name` is lowercase letters/digits/hyphens, ≤64 chars; `description` ≤1024 chars; body under 500 lines; the directory name matches the frontmatter `name`. Register new plugins in `.claude-plugin/marketplace.json`.
+To change a skill, the command or the MCP declaration, open a pull request in [elnora-cli](https://github.com/Elnora-AI/elnora-cli). Register new plugins here, in `.claude-plugin/marketplace.json`.
 
-CI on every PR: `Validate Skills` (manifest + frontmatter checks), CodeQL (`actions`), and `gitleaks` secret scan. PR titles must be Conventional Commits — `feat`, `fix`, `chore`, `docs`, `ci`, `refactor`, `perf`, `test`, `revert`, `build`.
+CI on every PR: `Validate Skills` (the marketplace entry leads to a valid plugin), CodeQL (`actions`), and `gitleaks` secret scan. PR titles must be Conventional Commits — `feat`, `fix`, `chore`, `docs`, `ci`, `refactor`, `perf`, `test`, `revert`, `build`.
